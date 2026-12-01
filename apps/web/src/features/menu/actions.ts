@@ -14,8 +14,9 @@
  */
 import type { z } from "zod";
 
-import { appErrorCode, fail, invalidInput, ok, type ActionResult } from "@/lib/actions";
-import { requireTenant, type Role, type TenantContext } from "@/lib/db/tenant";
+import { fail, ok, type ActionResult } from "@/lib/actions";
+import type { Role, TenantContext } from "@/lib/db/tenant";
+import { tenantAction } from "@/lib/tenant-action";
 
 import * as repository from "./repository";
 import {
@@ -36,28 +37,20 @@ import {
 import type { CreateResult, MutationResult, ReorderResult } from "./types";
 
 /**
- * Squelette commun : requireTenant(orgSlug, rôle) → Zod → handler (repository).
- * Les erreurs attendues (401, 403, 404) deviennent des codes ; toute autre erreur est relancée.
- * Le handler renvoie la donnée de succès, ou `false` pour un réordonnancement refusé.
+ * tenantAction() (requireTenant → Zod → repository), avec en plus le cas propre au menu :
+ * le handler renvoie `false` pour un réordonnancement refusé (INVALID_ORDER).
  */
-async function handle<S extends z.ZodType, T>(
+function handle<S extends z.ZodType, T>(
   orgSlug: string,
   minRole: Role,
   schema: S,
   input: unknown,
   handler: (ctx: TenantContext, data: z.output<S>) => Promise<T | false>,
 ): Promise<ActionResult<T, string>> {
-  try {
-    const ctx = await requireTenant(orgSlug, minRole);
-    const parsed = schema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error);
-    const result = await handler(ctx, parsed.data);
+  return tenantAction(orgSlug, minRole, schema, input, async (ctx, data) => {
+    const result = await handler(ctx, data);
     return result === false ? fail("INVALID_ORDER") : ok(result);
-  } catch (error) {
-    const code = appErrorCode(error);
-    if (code) return fail(code);
-    throw error;
-  }
+  });
 }
 
 // --- Menus ---------------------------------------------------------------------------

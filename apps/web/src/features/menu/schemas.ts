@@ -5,8 +5,10 @@
 import { z } from "zod";
 
 import {
+  hasChanges,
   localizedDescriptionSchema,
   localizedNameSchema,
+  NO_CHANGES,
   priceCentsSchema,
 } from "@/lib/validation";
 
@@ -28,12 +30,6 @@ const orderedIdsSchema = z
 
 /** Description facultative : `null` l'efface. */
 const optionalDescriptionSchema = localizedDescriptionSchema.nullable().optional();
-
-/** Une mise à jour doit modifier au moins un champ en plus de l'identifiant. */
-function hasChanges(input: Record<string, unknown>) {
-  return Object.entries(input).some(([key, value]) => !key.endsWith("Id") && value !== undefined);
-}
-const NO_CHANGES = { message: "aucun champ à modifier" };
 
 // --- Menus ---------------------------------------------------------------------------
 

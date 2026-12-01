@@ -4,10 +4,10 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth/server";
 import { ORG_ROLES, type OrgRole } from "@/lib/auth/permissions";
-import { ForbiddenError, UnauthenticatedError } from "@/lib/errors";
+import { ForbiddenError, NotFoundError, UnauthenticatedError } from "@/lib/errors";
 
 import { db } from "./client";
-import { member, organization, user } from "./schema";
+import { member, organization, restaurants, user } from "./schema";
 
 /**
  * COUCHE D'ISOLATION MULTI-TENANT — voir docs/security.md.
@@ -159,6 +159,38 @@ export function assertSameTenant<T extends { organizationId: string }>(
   if (!row || row.organizationId !== ctx.organizationId) {
     throw new ForbiddenError("Ressource d'une autre organisation");
   }
+}
+
+/**
+ * Première ligne d'une lecture filtrée par tenantWhere(), sinon NotFoundError (404 : absente
+ * OU d'une autre organisation, existence non révélée). assertSameTenant() en plus, par
+ * défense en profondeur contre une future régression du filtre.
+ */
+export function firstInTenant<T extends { organizationId: string }>(
+  rows: T[],
+  ctx: TenantContext,
+  message: string,
+): T {
+  const row = rows[0];
+  if (!row) throw new NotFoundError(message);
+  assertSameTenant(row, ctx);
+  return row;
+}
+
+/**
+ * Vérifie qu'un restaurantId reçu du client appartient à l'organisation du contexte,
+ * avant toute écriture ou lecture rattachée à ce restaurant (NotFoundError sinon).
+ */
+export async function assertRestaurantInTenant(
+  ctx: TenantContext,
+  restaurantId: string,
+): Promise<void> {
+  const rows = await db
+    .select({ id: restaurants.id, organizationId: restaurants.organizationId })
+    .from(restaurants)
+    .where(and(tenantWhere(restaurants, ctx), eq(restaurants.id, restaurantId)))
+    .limit(1);
+  firstInTenant(rows, ctx, "Restaurant introuvable");
 }
 
 /** Accès au back-office : session valide ET user.is_super_admin = true (relu en base). */

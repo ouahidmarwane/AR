@@ -71,3 +71,12 @@ export const priceCentsSchema = z.number().int().min(0).max(100_000_000);
 
 /** Position d'affichage dans le parent. */
 export const positionSchema = z.number().int().min(0).max(10_000);
+
+/**
+ * Une mise à jour doit modifier au moins un champ en plus des identifiants (clés en `...Id`).
+ * Usage : `z.object({...}).refine(hasChanges, NO_CHANGES)`.
+ */
+export function hasChanges(input: Record<string, unknown>): boolean {
+  return Object.entries(input).some(([key, value]) => !key.endsWith("Id") && value !== undefined);
+}
+export const NO_CHANGES = { message: "aucun champ à modifier" };

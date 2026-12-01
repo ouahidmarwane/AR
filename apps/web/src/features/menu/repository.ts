@@ -13,17 +13,13 @@
 import { and, asc, eq, inArray, max } from "drizzle-orm";
 
 import { db } from "@/lib/db/client";
+import { categories, dishes, menus, type Category, type Dish, type Menu } from "@/lib/db/schema";
 import {
-  categories,
-  dishes,
-  menus,
-  restaurants,
-  type Category,
-  type Dish,
-  type Menu,
-} from "@/lib/db/schema";
-import { assertSameTenant, tenantWhere, type TenantContext } from "@/lib/db/tenant";
-import { NotFoundError } from "@/lib/errors";
+  assertRestaurantInTenant,
+  firstInTenant,
+  tenantWhere,
+  type TenantContext,
+} from "@/lib/db/tenant";
 
 import type {
   CreateCategoryInput,
@@ -39,28 +35,6 @@ import type { MenuTree } from "./types";
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // --- Lectures unitaires (lèvent NotFoundError hors de l'organisation) ------------------
-
-/** Première ligne d'une lecture filtrée par tenantWhere(), sinon NotFoundError (404). */
-function firstInTenant<T extends { organizationId: string }>(
-  rows: T[],
-  ctx: TenantContext,
-  message: string,
-): T {
-  const row = rows[0];
-  if (!row) throw new NotFoundError(message);
-  // Défense en profondeur : redondant avec tenantWhere(), protège d'une future régression.
-  assertSameTenant(row, ctx);
-  return row;
-}
-
-async function assertRestaurant(ctx: TenantContext, restaurantId: string): Promise<void> {
-  const rows = await db
-    .select({ id: restaurants.id, organizationId: restaurants.organizationId })
-    .from(restaurants)
-    .where(and(tenantWhere(restaurants, ctx), eq(restaurants.id, restaurantId)))
-    .limit(1);
-  firstInTenant(rows, ctx, "Restaurant introuvable");
-}
 
 export async function getMenu(ctx: TenantContext, menuId: string): Promise<Menu> {
   const rows = await db
@@ -93,7 +67,7 @@ export async function getDish(ctx: TenantContext, dishId: string): Promise<Dish>
 
 /** Menus d'un restaurant de l'organisation, dans l'ordre d'affichage. */
 export async function listMenus(ctx: TenantContext, restaurantId: string): Promise<Menu[]> {
-  await assertRestaurant(ctx, restaurantId);
+  await assertRestaurantInTenant(ctx, restaurantId);
   return db
     .select()
     .from(menus)
@@ -140,7 +114,7 @@ export async function getMenuTree(ctx: TenantContext, menuId: string): Promise<M
 // --- Écritures : menus -----------------------------------------------------------------
 
 export async function createMenu(ctx: TenantContext, input: CreateMenuInput): Promise<string> {
-  await assertRestaurant(ctx, input.restaurantId);
+  await assertRestaurantInTenant(ctx, input.restaurantId);
   const [last] = await db
     .select({ value: max(menus.position) })
     .from(menus)
@@ -295,7 +269,7 @@ export async function reorderMenus(
   restaurantId: string,
   orderedIds: string[],
 ): Promise<boolean> {
-  await assertRestaurant(ctx, restaurantId);
+  await assertRestaurantInTenant(ctx, restaurantId);
   const scope = and(tenantWhere(menus, ctx), eq(menus.restaurantId, restaurantId));
   const existing = await db.select({ id: menus.id }).from(menus).where(scope);
   return applyOrder(existing, orderedIds, (tx, id, position) =>

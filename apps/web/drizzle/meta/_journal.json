@@ -15,6 +15,13 @@
       "when": 1796116886560,
       "tag": "0001_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796159462716,
+      "tag": "0002_qr_codes",
+      "breakpoints": true
     }
   ]
 }

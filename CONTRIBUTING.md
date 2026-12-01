@@ -42,6 +42,7 @@ Le hook `pre-commit` lance `eslint --fix` et `prettier` sur les fichiers modifi�
 - Pour changer la base : **modifier le schéma Drizzle**, puis **`pnpm db:generate`** (crée la migration SQL dans `apps/web/drizzle/`), puis `pnpm db:migrate` en local. Commiter le schéma ET la migration.
 - **Une migration par PR maximum.**
 - **Ne jamais modifier une migration déjà mergée** : créer une nouvelle migration corrective.
+- **Production : la migration est appliquée en SSH AVANT de merger le code qui l'utilise** (procédure dans le [README](README.md#déploiement-sur-hostinger-nodejs-web-app), section Migrations). Le signaler dans la description de la PR.
 - Les tables d'authentification (`schema/auth.ts`) sont générées par le CLI Better Auth : ne pas les éditer à la main.
 - Toute nouvelle table métier : colonne `organization_id` NOT NULL + index (voir [docs/security.md](docs/security.md)).
 - `pnpm db:reset` recrée la base locale ; il refuse toute base distante.
