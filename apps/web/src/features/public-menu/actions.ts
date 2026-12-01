@@ -1,4 +1,3 @@
-// TODO(public-menu) : Server Actions ("use server") du module.
-// Modèle : requireTenant(orgSlug, rôle) -> validation Zod (schemas.ts) -> repository.ts.
-// Voir features/restaurants/actions.ts et docs/security.md.
+// Aucune Server Action : le menu public est en LECTURE SEULE (docs/security.md, § 5).
+// Ne pas ajouter d'action ici sans revoir l'exception documentée.
 export {};

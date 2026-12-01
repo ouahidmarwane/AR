@@ -81,6 +81,10 @@ Les règles sont appliquées dans `features/organizations/actions.ts` (après `r
 
 - `features/public-menu/repository.ts` est la **seule** exception à la règle du `TenantContext` : le menu est consulté sans compte (QR code).
 - Il est limité à de la **lecture seule**, par **slug**, sur les restaurants **publiés**, et ne sélectionne que des **champs publics explicitement listés** (jamais `organization_id`, jamais de `select()` complet).
+- Les objets renvoyés (`PublicMenu`, `features/public-menu/types.ts`) sont **construits champ par champ** : jamais d'`organization_id`, de dates, de `position`, d'`is_published` / `is_active`, ni de clé de stockage. Les clés exactes sont vérifiées par `tests/public-menu.test.ts`.
+- Seuls les menus **actifs** sont lus. Les plats épuisés sont renvoyés avec `isAvailable: false` (décision produit : affichés « épuisé »).
+- Jointures par clé **et** par organisation (menu → restaurant, catégorie → menu, plat → catégorie), en plus des clés étrangères composites du schéma : deux organisations ne se mélangent jamais.
+- **Photos** : servies par `/api/public-menu/[slug]/dishes/[dishId]/image`, sans `organization_id` dans l'URL. La clé de stockage est relue côté serveur et doit être sous `{organizationId}/{restaurantId}/public/...` de ce restaurant ; seuls les types `image/*` sont servis.
 - Toute nouvelle exception doit être documentée ici et validée en relecture.
 
 ### Fichiers

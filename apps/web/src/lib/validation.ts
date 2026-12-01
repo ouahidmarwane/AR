@@ -20,17 +20,25 @@ export const personNameSchema = z.string().trim().min(1).max(255);
 
 export const organizationNameSchema = z.string().trim().min(2).max(120);
 
+/** Slug d'URL : minuscules, chiffres et tirets, sans tiret au début, à la fin ni doublé. */
+function slugSchema(maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3)
+    .max(maxLength)
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "lettres minuscules, chiffres et tirets uniquement (pas de tiret au début ni à la fin)",
+    );
+}
+
 /** Slug d'organisation : utilisé dans les URL (/[locale]/app/[slug]). */
-export const organizationSlugSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(3)
-  .max(48)
-  .regex(
-    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    "lettres minuscules, chiffres et tirets uniquement (pas de tiret au début ni à la fin)",
-  );
+export const organizationSlugSchema = slugSchema(48);
+
+/** Slug de restaurant : URL du menu public (/[locale]/m/[slug], QR code). 191 = longueur de la colonne. */
+export const restaurantSlugSchema = slugSchema(191);
 
 /** Rôle d'organisation obligatoire : owner | manager | staff. */
 export const orgRoleSchema = z.enum(ORG_ROLES);
